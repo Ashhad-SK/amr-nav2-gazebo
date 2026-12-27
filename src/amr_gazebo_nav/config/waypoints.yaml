@@ -1,0 +1,8 @@
+# Goals in the `map` frame. The robot starts at the map origin (0, 0), so these are
+# relative to its spawn pose in worlds/warehouse.sdf. yaw is in radians.
+waypoints:
+  - {x:  2.5, y:  0.0, yaw:  0.0}
+  - {x:  4.5, y:  1.5, yaw:  1.57}
+  - {x:  4.5, y: -3.5, yaw:  3.14}
+  - {x:  0.0, y: -1.5, yaw:  3.14}
+  - {x:  0.0, y:  0.0, yaw:  0.0}
