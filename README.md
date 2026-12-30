@@ -1,5 +1,7 @@
 # amr-nav2-gazebo
 
+[![build](https://github.com/Ashhad-SK/amr-nav2-gazebo/actions/workflows/build.yml/badge.svg)](https://github.com/Ashhad-SK/amr-nav2-gazebo/actions/workflows/build.yml)
+
 A differential-drive mobile robot in **Gazebo Harmonic** that builds a map of a warehouse with **SLAM Toolbox** and drives through waypoints with **Nav2**, using a **robot_localization EKF** to fuse wheel odometry and an IMU. ROS 2 Jazzy.
 
 > **Status: work in progress.** The package, robot model, world and launch files are written and the CI job builds the package and validates the URDF/SDF/configs. The full simulation has **not yet been run end-to-end**; the demo section below stays empty until it has. See [Status and known gaps](#status-and-known-gaps).
