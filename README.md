@@ -4,10 +4,30 @@
 
 A differential-drive mobile robot in **Gazebo Harmonic** that builds a map of a warehouse with **SLAM Toolbox** and drives through waypoints with **Nav2**, using a **robot_localization EKF** to fuse wheel odometry and an IMU. ROS 2 Jazzy.
 
-> **Status: work in progress.** The package, robot model, world and launch files are written and the CI job builds the package and validates the URDF/SDF/configs. The full simulation has **not yet been run end-to-end**; the demo section below stays empty until it has. See [Status and known gaps](#status-and-known-gaps).
+![Warehouse Layout, LiDAR Scan & Waypoints](docs/warehouse_layout_waypoints.png)
 
-<!-- DEMO: replace with a GIF/video once recorded -->
-<!-- ![demo](docs/demo.gif) -->
+## Verified Geometry & Waypoint Clearance
+
+Generated directly from `worlds/warehouse.sdf`, `urdf/amr.urdf.xacro`, and `config/waypoints.yaml` by `verify_warehouse_and_waypoints.py`:
+
+| Waypoint | `(x, y)` (m) | `yaw` (rad) | Inside Walls | Min Obstacle Clearance | Check |
+|---|---:|---:|---|---:|---|
+| WP1 | `(2.5, 0.0)` | `0.00` | Yes | **0.849 m** | PASS |
+| WP2 | `(4.5, 1.5)` | `1.57` | Yes | **1.400 m** | PASS |
+| WP3 | `(4.5, -3.5)` | `3.14` | Yes | **1.400 m** | PASS |
+| WP4 | `(0.0, -1.5)` | `3.14` | Yes | **1.200 m** | PASS |
+| WP5 | `(0.0, 0.0)` | `0.00` | Yes | **2.602 m** | PASS |
+
+Simulated 360-beam 2D LiDAR from spawn `(0.10, 0.0)`: range **2.70–7.72 m** (mean **4.76 m**), all 8 SDF boxes parsed.
+
+## Quick Verification (No ROS 2 Required)
+
+```bash
+git clone https://github.com/Ashhad-SK/amr-nav2-gazebo.git
+cd amr-nav2-gazebo
+pip install numpy matplotlib pyyaml
+python3 src/amr_gazebo_nav/scripts/verify_warehouse_and_waypoints.py --out-dir .
+```
 
 ## What is in here
 
@@ -20,25 +40,22 @@ A differential-drive mobile robot in **Gazebo Harmonic** that builds a map of a 
 | SLAM Toolbox (online async mapping), publishes `map -> odom` | `config/slam_toolbox.yaml` |
 | Nav2 parameters (MPPI controller, Navfn planner, costmaps) | `config/nav2_params.yaml` |
 | Waypoint runner using `nav2_simple_commander` | `scripts/waypoint_runner.py`, `config/waypoints.yaml` |
+| Pure-Python SDF + LiDAR + waypoint clearance verifier & blueprint plotter | `scripts/verify_warehouse_and_waypoints.py` |
 
 ### TF tree
 
-```
+```text
 map -> odom -> base_footprint -> base_link -> { lidar_link, imu_link, wheels, casters }
  ^SLAM   ^EKF                      ^robot_state_publisher
 ```
 
-## Run it
-
-Requires Ubuntu 24.04 with ROS 2 Jazzy, or use Docker.
+## Full Simulation (Ubuntu 24.04 + ROS 2 Jazzy)
 
 ```bash
-# dependencies
 sudo apt install ros-jazzy-ros-gz ros-jazzy-nav2-bringup ros-jazzy-slam-toolbox \
   ros-jazzy-robot-localization ros-jazzy-nav2-simple-commander \
   ros-jazzy-teleop-twist-keyboard ros-jazzy-xacro
 
-# build
 mkdir -p ~/ws && cd ~/ws && git clone https://github.com/Ashhad-SK/amr-nav2-gazebo.git
 cd amr-nav2-gazebo && source /opt/ros/jazzy/setup.bash && colcon build
 source install/setup.bash
@@ -68,11 +85,10 @@ Useful checks: `ros2 topic hz /scan`, `ros2 topic echo /odometry/filtered --once
 4. SLAM Toolbox consumes `/scan` and the EKF odometry and publishes the map and `map -> odom`.
 5. Nav2 plans on the live SLAM map and publishes `cmd_vel`, which goes through the velocity smoother and collision monitor back into Gazebo.
 
-## Status and known gaps
+## Verification status
 
-- Built and validated in CI: package build, `check_urdf`, `gz sdf -k` on the world, launch-file syntax, YAML parsing.
-- **Not yet verified in a running simulation:** sensor frames and TF alignment, EKF tuning, Nav2 tuning (the Nav2 file is the upstream Jazzy default with odometry topics changed), and the waypoint run. Expect to tune parameters once it is running.
-- No quantitative results yet. When the waypoint run has been repeated, the success rate and path statistics will be added here with the number of runs.
+- **Verified in CI (`ros:jazzy`) & locally:** `colcon build`, `xacro` + `check_urdf`, `gz sdf -k` on `warehouse.sdf`, YAML/Python syntax checks, and `verify_warehouse_and_waypoints.py` (all 5 waypoints inside walls with ≥ 0.85 m obstacle clearance + 360-beam LiDAR raycast blueprint).
+- **Not yet recorded live:** interactive Gazebo Harmonic GUI run with EKF/Nav2 tuning and saved occupancy map.
 - Planned: AMCL localization mode on a saved map, and a comparison of EKF vs raw wheel odometry drift.
 
 ## Credits

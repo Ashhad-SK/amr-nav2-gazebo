@@ -18,7 +18,7 @@ jobs:
             ros-jazzy-ros-gz ros-jazzy-nav2-bringup ros-jazzy-slam-toolbox \
             ros-jazzy-robot-localization ros-jazzy-nav2-simple-commander \
             ros-jazzy-teleop-twist-keyboard ros-jazzy-xacro liburdfdom-tools \
-            python3-colcon-common-extensions python3-yaml
+            python3-colcon-common-extensions python3-yaml python3-numpy python3-matplotlib
 
       - name: Build
         shell: bash
@@ -34,7 +34,9 @@ jobs:
           P=src/amr_gazebo_nav
           xacro $P/urdf/amr.urdf.xacro > /tmp/amr.urdf
           check_urdf /tmp/amr.urdf
-          python3 -m py_compile $P/launch/*.py $P/scripts/waypoint_runner.py
+          python3 -m py_compile $P/launch/*.py $P/scripts/*.py
           python3 -c "import yaml,glob; [yaml.safe_load(open(f)) for f in glob.glob('$P/config/*.yaml')]; print('yaml ok')"
           python3 -c "import xml.dom.minidom as m; m.parse('$P/worlds/warehouse.sdf'); print('sdf is well-formed xml')"
           gz sdf -k $P/worlds/warehouse.sdf
+          python3 $P/scripts/verify_warehouse_and_waypoints.py --out-dir /tmp/amr_out
+          test -f /tmp/amr_out/docs/warehouse_layout_waypoints.png
